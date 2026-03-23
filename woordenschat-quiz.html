@@ -1,0 +1,581 @@
+<!DOCTYPE html>
+<html lang="nl">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Woordenschat Quiz</title>
+<link href="https://fonts.googleapis.com/css2?family=Playfair+Display:wght@400;600&family=DM+Sans:wght@300;400;500&display=swap" rel="stylesheet">
+<style>
+  *, *::before, *::after { box-sizing: border-box; margin: 0; padding: 0; }
+
+  :root {
+    --bg: #faf8f4;
+    --card-bg: #ffffff;
+    --text: #1a1814;
+    --text-muted: #7a7570;
+    --accent: #2d5a27;
+    --accent-light: #e8f5e5;
+    --accent-mid: #4a8c42;
+    --error: #9b2c2c;
+    --error-light: #fef2f2;
+    --border: #e2ded8;
+    --correct: #1a5c2a;
+    --correct-bg: #eaf6ec;
+    --wrong: #9b2c2c;
+    --wrong-bg: #fef2f2;
+    --number-bg: #f0ede8;
+  }
+
+  body {
+    font-family: 'DM Sans', sans-serif;
+    background: var(--bg);
+    color: var(--text);
+    min-height: 100vh;
+    padding: 2rem 1rem;
+  }
+
+  header {
+    text-align: center;
+    margin-bottom: 2.5rem;
+  }
+
+  header h1 {
+    font-family: 'Playfair Display', serif;
+    font-size: clamp(2rem, 5vw, 3rem);
+    font-weight: 600;
+    letter-spacing: -0.02em;
+    color: var(--text);
+  }
+
+  header p {
+    margin-top: 0.5rem;
+    color: var(--text-muted);
+    font-size: 1rem;
+    font-weight: 300;
+  }
+
+  .progress-bar {
+    max-width: 680px;
+    margin: 0 auto 2rem;
+  }
+
+  .progress-info {
+    display: flex;
+    justify-content: space-between;
+    font-size: 0.85rem;
+    color: var(--text-muted);
+    margin-bottom: 0.5rem;
+  }
+
+  .progress-track {
+    height: 4px;
+    background: var(--border);
+    border-radius: 2px;
+    overflow: hidden;
+  }
+
+  .progress-fill {
+    height: 100%;
+    background: var(--accent);
+    border-radius: 2px;
+    transition: width 0.4s ease;
+  }
+
+  .card {
+    max-width: 680px;
+    margin: 0 auto;
+    background: var(--card-bg);
+    border-radius: 16px;
+    border: 1px solid var(--border);
+    padding: 2rem;
+    position: relative;
+  }
+
+  .category-badge {
+    display: inline-block;
+    font-size: 0.75rem;
+    font-weight: 500;
+    letter-spacing: 0.08em;
+    text-transform: uppercase;
+    color: var(--accent);
+    background: var(--accent-light);
+    border-radius: 20px;
+    padding: 4px 12px;
+    margin-bottom: 1.2rem;
+  }
+
+  .question {
+    font-family: 'Playfair Display', serif;
+    font-size: clamp(1.2rem, 3vw, 1.55rem);
+    font-weight: 400;
+    line-height: 1.45;
+    margin-bottom: 0.5rem;
+    color: var(--text);
+  }
+
+  .question .blank {
+    display: inline-block;
+    min-width: 80px;
+    border-bottom: 2.5px solid var(--accent);
+    color: var(--accent);
+    font-style: italic;
+  }
+
+  .hint {
+    font-size: 0.85rem;
+    color: var(--text-muted);
+    margin-bottom: 1.5rem;
+  }
+
+  .options {
+    display: grid;
+    gap: 10px;
+    margin-top: 1rem;
+  }
+
+  .option-btn {
+    width: 100%;
+    text-align: left;
+    background: var(--card-bg);
+    border: 1px solid var(--border);
+    border-radius: 10px;
+    padding: 0.85rem 1.1rem;
+    font-family: 'DM Sans', sans-serif;
+    font-size: 0.95rem;
+    color: var(--text);
+    cursor: pointer;
+    transition: background 0.15s, border-color 0.15s, transform 0.1s;
+    display: flex;
+    align-items: center;
+    gap: 0.75rem;
+  }
+
+  .option-btn:hover:not(:disabled) {
+    background: var(--accent-light);
+    border-color: var(--accent-mid);
+    transform: translateX(3px);
+  }
+
+  .option-btn .opt-letter {
+    min-width: 26px;
+    height: 26px;
+    border-radius: 50%;
+    background: var(--number-bg);
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    font-size: 0.78rem;
+    font-weight: 500;
+    color: var(--text-muted);
+    flex-shrink: 0;
+  }
+
+  .option-btn.correct {
+    background: var(--correct-bg);
+    border-color: var(--correct);
+    color: var(--correct);
+  }
+  .option-btn.correct .opt-letter {
+    background: var(--correct);
+    color: white;
+  }
+
+  .option-btn.wrong {
+    background: var(--wrong-bg);
+    border-color: var(--wrong);
+    color: var(--wrong);
+  }
+  .option-btn.wrong .opt-letter {
+    background: var(--wrong);
+    color: white;
+  }
+
+  .option-btn:disabled { cursor: default; transform: none; }
+
+  .feedback {
+    margin-top: 1.4rem;
+    padding: 1rem 1.2rem;
+    border-radius: 10px;
+    font-size: 0.92rem;
+    line-height: 1.6;
+    display: none;
+  }
+  .feedback.correct-fb { background: var(--correct-bg); border-left: 3px solid var(--correct); color: var(--correct); }
+  .feedback.wrong-fb { background: var(--wrong-bg); border-left: 3px solid var(--wrong); color: var(--wrong); }
+
+  .feedback .fb-title { font-weight: 500; font-size: 1rem; margin-bottom: 0.25rem; }
+  .feedback .fb-meaning { color: var(--text); margin-top: 0.4rem; font-size: 0.9rem; }
+
+  .nav-row {
+    display: flex;
+    justify-content: space-between;
+    align-items: center;
+    margin-top: 1.6rem;
+  }
+
+  .btn-next {
+    background: var(--accent);
+    color: white;
+    border: none;
+    border-radius: 10px;
+    padding: 0.75rem 1.6rem;
+    font-family: 'DM Sans', sans-serif;
+    font-size: 0.95rem;
+    font-weight: 500;
+    cursor: pointer;
+    transition: background 0.15s;
+    display: none;
+  }
+  .btn-next:hover { background: var(--correct); }
+
+  .score-display {
+    font-size: 0.88rem;
+    color: var(--text-muted);
+  }
+
+  .score-num { font-weight: 500; color: var(--text); }
+
+  .results {
+    max-width: 680px;
+    margin: 0 auto;
+    text-align: center;
+  }
+
+  .results-card {
+    background: var(--card-bg);
+    border-radius: 16px;
+    border: 1px solid var(--border);
+    padding: 3rem 2rem;
+  }
+
+  .big-score {
+    font-family: 'Playfair Display', serif;
+    font-size: 5rem;
+    font-weight: 600;
+    color: var(--accent);
+    line-height: 1;
+  }
+
+  .results-card h2 {
+    font-family: 'Playfair Display', serif;
+    font-size: 1.6rem;
+    margin: 1rem 0 0.5rem;
+  }
+
+  .results-card p {
+    color: var(--text-muted);
+    font-size: 0.95rem;
+    margin-bottom: 1.8rem;
+  }
+
+  .restart-btn {
+    background: var(--accent);
+    color: white;
+    border: none;
+    border-radius: 10px;
+    padding: 0.85rem 2.2rem;
+    font-family: 'DM Sans', sans-serif;
+    font-size: 1rem;
+    font-weight: 500;
+    cursor: pointer;
+    transition: background 0.15s;
+  }
+  .restart-btn:hover { background: var(--correct); }
+
+  @media (prefers-color-scheme: dark) {
+    :root {
+      --bg: #141210;
+      --card-bg: #1e1c18;
+      --text: #f0ede8;
+      --text-muted: #8a8680;
+      --accent: #5aab52;
+      --accent-light: #162214;
+      --accent-mid: #4a8c42;
+      --border: #2e2c28;
+      --correct: #5aab52;
+      --correct-bg: #122010;
+      --wrong: #d16060;
+      --wrong-bg: #1f1010;
+      --number-bg: #2a2820;
+    }
+  }
+</style>
+</head>
+<body>
+
+<header>
+  <h1>Woordenschat Quiz</h1>
+  <p>Kies het juiste antwoord en leer de betekenis</p>
+</header>
+
+<div id="app"></div>
+
+<script>
+const allQuestions = [
+  // B - werkwoorden
+  { cat: "Werkwoord", zin: "Zich veel moeite ___", woord: "getroosten", options: ["geven","doen","getroosten","nemen"], meaning: "Zich inspannen / moeite doen voor iets" },
+  { cat: "Werkwoord", zin: "Iets uit de doeken ___", woord: "doen", options: ["leggen","doen","vertellen","zeggen"], meaning: "Iets uitleggen of onthullen" },
+  { cat: "Werkwoord", zin: "Overeenstemming over iets ___", woord: "bereiken", options: ["vinden","halen","bereiken","maken"], meaning: "Het eens worden over iets" },
+  { cat: "Werkwoord", zin: "Iemand van alle blaam ___", woord: "zuiveren", options: ["vrijspreken","zuiveren","verlossen","bevrijden"], meaning: "Iemand vrijpleiten van schuld" },
+  { cat: "Werkwoord", zin: "De kwestie als afgedaan ___", woord: "beschouwen", options: ["zien","noemen","beschouwen","behandelen"], meaning: "Iets als klaar/beëindigd zien" },
+  { cat: "Werkwoord", zin: "Een arts ___", woord: "consulteren", options: ["bezoeken","raadplegen","consulteren","spreken"], meaning: "Een dokter/deskundige raadplegen" },
+  { cat: "Werkwoord", zin: "De kosten over alle deelnemers ___", woord: "omslaan", options: ["verdelen","spreiden","omslaan","delen"], meaning: "Kosten verdelen over een groep" },
+  { cat: "Werkwoord", zin: "Iemand iets euvel ___", woord: "duiden", options: ["nemen","verwijten","duiden","aanrekenen"], meaning: "Iemand iets kwalijk nemen" },
+  { cat: "Werkwoord", zin: "Zij willen de onderhandelingen ___", woord: "opschorten", options: ["stoppen","staken","opschorten","beëindigen"], meaning: "Tijdelijk stilleggen/uitstellen" },
+  { cat: "Werkwoord", zin: "Zij wil hem voor die klus zien te ___", woord: "charteren", options: ["inhuren","charteren","regelen","vragen"], meaning: "Iemand inhuren voor een taak" },
+
+  // C - voorzetsels
+  { cat: "Voorzetsel", zin: "Een klacht ___ zich neerleggen", woord: "bij", options: ["bij","met","over","voor"], meaning: "Een klacht accepteren, er vrede mee hebben" },
+  { cat: "Voorzetsel", zin: "Aarden ___ zijn vader", woord: "naar", options: ["op","naar","aan","als"], meaning: "Lijken op iemand in gedrag/karakter" },
+  { cat: "Voorzetsel", zin: "Iets ___ geruchte vernemen", woord: "in", options: ["via","in","door","op"], meaning: "Iets via geruchten horen" },
+  { cat: "Voorzetsel", zin: "___ zijn verplichtingen voldoen", woord: "aan", options: ["aan","voor","tot","met"], meaning: "Verplichtingen nakomen" },
+  { cat: "Voorzetsel", zin: "De goederen ___ rembours verzenden", woord: "onder", options: ["met","op","onder","per"], meaning: "Verzenden waarbij de ontvanger betaalt bij levering" },
+  { cat: "Voorzetsel", zin: "Iets ___ der minne schikken", woord: "in", options: ["in","op","naar","met"], meaning: "Iets in onderling overleg oplossen" },
+  { cat: "Voorzetsel", zin: "Rekening houden ___", woord: "met", options: ["aan","voor","met","op"], meaning: "Iets in overweging nemen" },
+  { cat: "Voorzetsel", zin: "Er is hoop ___ een vergelijk", woord: "op", options: ["op","voor","aan","naar"], meaning: "Hoop dat er een oplossing komt" },
+  { cat: "Voorzetsel", zin: "Wij willen ___ een vergelijk komen", woord: "tot", options: ["tot","naar","voor","aan"], meaning: "Een overeenkomst bereiken" },
+  { cat: "Voorzetsel", zin: "Dat ligt ___ de hand", woord: "voor", options: ["aan","bij","voor","op"], meaning: "Dat spreekt vanzelf / is logisch" },
+
+  // Vreemde woorden 1
+  { cat: "Vreemd woord", zin: "Abrupt einde", woord: "plotseling", options: ["langzaam","plotseling","hevige","onverwacht"], meaning: "Abrupt = onverwacht, zonder waarschuwing stoppend" },
+  { cat: "Vreemd woord", zin: "Opvatting absurd", woord: "dwaas", options: ["dwaas","slim","juist","precies"], meaning: "Absurd = belachelijk, onzinnig" },
+  { cat: "Vreemd woord", zin: "Bij acclamatie gekozen", woord: "zonder hoofdelijke stemming", options: ["met veel stemmen","zonder hoofdelijke stemming","door loting","unaniem"], meaning: "Acclamatie = instemming door gejuich/applaus, niet per stemming" },
+  { cat: "Vreemd woord", zin: "Een gratificatie gekregen", woord: "extra uitkering", options: ["extra uitkering","prijs","beurs","toelage"], meaning: "Gratificatie = financiële beloning bovenop het salaris" },
+  { cat: "Vreemd woord", zin: "Die geste waarderen", woord: "dat gebaar", options: ["dat gebaar","die daad","die gunst","die gift"], meaning: "Geste = vriendelijk gebaar of daad" },
+  { cat: "Vreemd woord", zin: "Na de interruptie", woord: "onderbreking", options: ["pauze","onderbreking","verstoring","tussenkomst"], meaning: "Interruptie = het onderbreken van iemands betoog" },
+  { cat: "Vreemd woord", zin: "Welk semester", woord: "halfjaar", options: ["kwartaal","trimester","halfjaar","schooljaar"], meaning: "Semester = studieperiode van een half jaar" },
+  { cat: "Vreemd woord", zin: "Welke sector", woord: "afdeling", options: ["branche","sector","afdeling","divisie"], meaning: "Sector = deel van het bedrijfsleven of een organisatie" },
+  { cat: "Vreemd woord", zin: "Moet gesaneerd worden", woord: "gezond gemaakt", options: ["opgeheven","gezond gemaakt","gereorganiseerd","verkocht"], meaning: "Saneren = iets financieel of structureel gezond maken" },
+  { cat: "Vreemd woord", zin: "Toestand is precair", woord: "hachelijk, onzeker", options: ["ernstig","zorgwekkend","hachelijk, onzeker","kritiek"], meaning: "Precair = onzeker, kwetsbaar, gevaarlijk evenwicht" },
+
+  // Vreemde woorden 2
+  { cat: "Vreemd woord", zin: "Eminent geleerde", woord: "voortreffelijk, uitstekend", options: ["bekend","beroemd","voortreffelijk, uitstekend","invloedrijk"], meaning: "Eminent = uitzonderlijk goed, zeer vooraanstaand" },
+  { cat: "Vreemd woord", zin: "Zo cholerisch reageert", woord: "heftig", options: ["heftig","traag","opvliegend","boos"], meaning: "Cholerisch = driftig, opvliegend van karakter" },
+  { cat: "Vreemd woord", zin: "Proactief handelen", woord: "alvast bepaalde handelingen verrichten voor een later doel", options: ["snel handelen","alvast bepaalde handelingen verrichten voor een later doel","doordacht handelen","actief handelen"], meaning: "Proactief = vooruitdenken en handelen vóór problemen ontstaan" },
+  { cat: "Vreemd woord", zin: "Houdt een epiloog", woord: "slotrede", options: ["inleiding","tussenrede","slotrede","toespraak"], meaning: "Epiloog = afsluitende toespraak of nawoord" },
+  { cat: "Vreemd woord", zin: "Goed geëquipeerd", woord: "van het nodige voorzien", options: ["goed getraind","van het nodige voorzien","goed uitgerust","klaar voor gebruik"], meaning: "Geëquipeerd = uitgerust met alles wat nodig is" },
+  { cat: "Vreemd woord", zin: "Grootscheeps ingericht", woord: "zeer royaal", options: ["grootschalig","indrukwekkend","zeer royaal","professioneel"], meaning: "Grootscheeps = op grote, indrukwekkende schaal" },
+  { cat: "Vreemd woord", zin: "Halfslachtig persoon", woord: "geen duidelijke mening hebbend", options: ["lui","aarzelend","geen duidelijke mening hebbend","zwak"], meaning: "Halfslachtig = niet consequent, besluiteloos" },
+  { cat: "Vreemd woord", zin: "Door interventie", woord: "tussenkomst", options: ["bemiddeling","tussenkomst","ingrijpen","hulp"], meaning: "Interventie = het ingrijpen van buitenaf" },
+  { cat: "Vreemd woord", zin: "Intrinsiek gemotiveerd", woord: "van binnenuit", options: ["sterk","diep","van binnenuit","volledig"], meaning: "Intrinsiek = van nature, vanuit jezelf (niet door externe beloningen)" },
+  { cat: "Vreemd woord", zin: "Irrelevant gegeven", woord: "niet van belang", options: ["onjuist","niet van belang","onbekend","onbelangrijk"], meaning: "Irrelevant = niet ter zake doend, onbelangrijk" },
+
+  // Zelfstandige naamwoorden
+  { cat: "Zelfstandig naamwoord", zin: "Zich ___ geven van de gevolgen", woord: "rekenschap", options: ["bewust","rekenschap","verantwoording","kennis"], meaning: "Zich bewust zijn van / verantwoording afleggen voor de gevolgen" },
+  { cat: "Zelfstandig naamwoord", zin: "Dit ligt in de ___ der verwachtingen", woord: "lijn", options: ["lijn","aard","sfeer","geest"], meaning: "Dit is te verwachten, past binnen wat verwacht wordt" },
+  { cat: "Zelfstandig naamwoord", zin: "Dit is daar bij ___ geschikt voor", woord: "uitstek", options: ["voorkeur","uitstek","uitmuntendheid","recht"], meaning: "Bij uitstek = uitzonderlijk goed geschikt" },
+  { cat: "Zelfstandig naamwoord", zin: "Dat behoeft geen ___", woord: "betoog", options: ["uitleg","bewijs","betoog","toelichting"], meaning: "Dat spreekt vanzelf, hoeft niet uitgelegd te worden" },
+  { cat: "Zelfstandig naamwoord", zin: "Iemand tegen zich in het ___ jagen", woord: "harnas", options: ["haar","harnachement","harnas","zadel"], meaning: "Iemand boos/tegen je maken" },
+  { cat: "Zelfstandig naamwoord", zin: "Na rijp ___", woord: "beraad", options: ["overleg","nadenken","beraad","overweging"], meaning: "Na rijp beraad = na grondig nadenken" },
+  { cat: "Zelfstandig naamwoord", zin: "Iets in ___ trekken", woord: "twijfel", options: ["vraag","twijfel","discussie","geding"], meaning: "Iets betwijfelen" },
+  { cat: "Zelfstandig naamwoord", zin: "Iemand onder ___ stellen", woord: "curatele", options: ["toezicht","voogdij","curatele","bewind"], meaning: "Iemand onder toezicht stellen omdat hij/zij niet zelf kan beslissen" },
+  { cat: "Zelfstandig naamwoord", zin: "Ergens geen ___ mee nemen", woord: "genoegen", options: ["genoegen","vrede","rust","tevredenheid"], meaning: "Iets niet accepteren" },
+  { cat: "Zelfstandig naamwoord", zin: "Alle goede bedoelingen ten ___", woord: "spijt", options: ["spijt","ondanks","trots","spijts"], meaning: "Ondanks alle goede bedoelingen toch een slechte uitkomst" },
+
+  // Voorzetsels 2
+  { cat: "Voorzetsel", zin: "Iets ___ prijs stellen", woord: "op", options: ["op","aan","voor","in"], meaning: "Iets op prijs stellen = iets waarderen" },
+  { cat: "Voorzetsel", zin: "Het leveren ___ kritiek", woord: "van", options: ["van","op","aan","met"], meaning: "Kritiek leveren op iets/iemand" },
+  { cat: "Voorzetsel", zin: "Genoegen ___ iets nemen", woord: "met", options: ["met","van","bij","aan"], meaning: "Ergens mee instemmen, iets accepteren" },
+  { cat: "Voorzetsel", zin: "___ zijn wensen tegemoet komen", woord: "aan", options: ["aan","bij","voor","tot"], meaning: "Aan iemands wensen voldoen" },
+  { cat: "Voorzetsel", zin: "___ een fiasco uitlopen", woord: "op", options: ["op","tot","in","naar"], meaning: "Op een fiasco uitlopen = eindigen in mislukking" },
+  { cat: "Voorzetsel", zin: "Je ergens ___ onttrekken", woord: "aan", options: ["aan","van","bij","voor"], meaning: "Je ergens aan onttrekken = je ergens van afkeren/vermijden" },
+  { cat: "Voorzetsel", zin: "De hand ___ iets lichten", woord: "in", options: ["in","bij","aan","met"], meaning: "De hand in iets lichten = iets wat minder nauw nemen" },
+  { cat: "Voorzetsel", zin: "Iets ___ benadering opgeven", woord: "bij", options: ["bij","naar","op","in"], meaning: "Iets bij benadering = een schatting geven" },
+  { cat: "Voorzetsel", zin: "Dat staat niet ___ verhouding tot de prijs", woord: "in", options: ["in","op","bij","naar"], meaning: "Niet in verhouding staan = niet evenredig/eerlijk zijn" },
+  { cat: "Voorzetsel", zin: "Protest aantekenen ___", woord: "tegen", options: ["tegen","bij","aan","voor"], meaning: "Protest aantekenen tegen iets = officieel bezwaar maken" },
+
+  // Vreemde woorden 3
+  { cat: "Vreemd woord", zin: "Na de aardbeving sprak men van een catastrofe", woord: "grote ramp", options: ["grote ramp","zware crisis","ernstige ramp","tragedie"], meaning: "Catastrofe = grote ramp of rampspoed" },
+  { cat: "Vreemd woord", zin: "Ik wil dat graag even memoreren", woord: "in herinnering brengen", options: ["vermelden","in herinnering brengen","noteren","herhalen"], meaning: "Memoreren = nog eens noemen, in herinnering brengen" },
+  { cat: "Vreemd woord", zin: "Is dat het origineel of de reproductie?", woord: "nabootsing", options: ["kopie","nabootsing","imitatie","duplicaat"], meaning: "Reproductie = kopie van het origineel" },
+  { cat: "Vreemd woord", zin: "Zo'n nederlaag noemen we een debacle", woord: "grote mislukking", options: ["zware nederlaag","grote mislukking","catastrofe","fiasco"], meaning: "Debacle = grote mislukking of fiasco" },
+  { cat: "Vreemd woord", zin: "Na jaren van bloei is er nu sprake van een recessie", woord: "teruggang", options: ["stilstand","teruggang","crisis","neergang"], meaning: "Recessie = economische teruggang" },
+  { cat: "Vreemd woord", zin: "Zo'n opleiding in de avonduren doen is geen sinecure", woord: "kleinigheid", options: ["makkelijke taak","kleinigheid","opgave","vanzelfsprekendheid"], meaning: "Geen sinecure = niet eenvoudig, geen kleinigheid" },
+  { cat: "Vreemd woord", zin: "Dat is een heilloze zaak", woord: "slecht aflopende", options: ["hopeloos","verloren","slecht aflopende","zinloze"], meaning: "Heilloos = slecht aflopend, zonder uitkomst" },
+  { cat: "Vreemd woord", zin: "Bij calamiteiten moet je rustig blijven", woord: "grote rampen", options: ["problemen","grote rampen","noodsituaties","ongelukken"], meaning: "Calamiteiten = grote rampen of ernstige ongelukken" },
+  { cat: "Vreemd woord", zin: "Je moet de grond eerst egaliseren", woord: "gelijkmaken", options: ["bemesten","gelijkmaken","bewerken","vlakken"], meaning: "Egaliseren = vlak en gelijk maken" },
+  { cat: "Vreemd woord", zin: "Het salaris is goed, maar hoe zit het met de emolumenten?", woord: "bijkomende verdiensten", options: ["toeslagen","voordelen","bijkomende verdiensten","bonussen"], meaning: "Emolumenten = extra verdiensten naast het salaris" },
+
+  // Vreemde woorden 4
+  { cat: "Vreemd woord", zin: "Gerenommeerd bedrijf", woord: "goed bekendstaand", options: ["succesvol","gevestigd","goed bekendstaand","betrouwbaar"], meaning: "Gerenommeerd = een uitstekende reputatie hebben" },
+  { cat: "Vreemd woord", zin: "Acuut gevaar", woord: "plotseling", options: ["ernstig","plotseling","dreigend","onmiddellijk"], meaning: "Acuut = onmiddellijk, op dit moment dreigend" },
+  { cat: "Vreemd woord", zin: "Lucratief aanbod", woord: "winstgevend", options: ["aantrekkelijk","winstgevend","voordelig","interessant"], meaning: "Lucratief = veel geld opleverende, voordelig" },
+  { cat: "Vreemd woord", zin: "Partij is progressief", woord: "vooruitstrevend", options: ["modern","links","vooruitstrevend","vernieuwend"], meaning: "Progressief = gericht op vernieuwing en verandering" },
+  { cat: "Vreemd woord", zin: "Geen fiducie", woord: "vertrouwen", options: ["vertrouwen","enthousiasme","zekerheid","hoop"], meaning: "Fiducie = vertrouwen (geen fiducie = geen vertrouwen/twijfel)" },
+  { cat: "Vreemd woord", zin: "Stoel is authentiek", woord: "origineel, echt", options: ["oud","mooi","origineel, echt","kostbaar"], meaning: "Authentiek = het echte origineel, niet nagemaakt" },
+  { cat: "Vreemd woord", zin: "Objectief beoordelen", woord: "niet eenzijdig", options: ["eerlijk","zakelijk","niet eenzijdig","neutraal"], meaning: "Objectief = zonder vooroordelen, vanuit alle kanten bekijken" },
+  { cat: "Vreemd woord", zin: "Genuanceerd antwoord", woord: "feitelijk", options: ["uitgebreid","feitelijk","doordacht","gedetailleerd"], meaning: "Genuanceerd = met oog voor details en verschillen, niet zwart-wit" },
+  { cat: "Vreemd woord", zin: "Met scepsis aangehoord", woord: "twijfel", options: ["wantrouwen","twijfel","argwaan","kritiek"], meaning: "Scepsis = twijfel, wantrouwen (met scepsis = niet zomaar geloven)" },
+  { cat: "Vreemd woord", zin: "Notoire cafébezoeker", woord: "algemeen bekend", options: ["berucht","algemeen bekend","vaste","gewone"], meaning: "Notoir = algemeen bekend (vaak in negatieve zin)" },
+
+  // Voorzetsels 3
+  { cat: "Voorzetsel", zin: "Melding maken ___", woord: "van", options: ["van","over","bij","aan"], meaning: "Melding maken van iets = iets officieel melden/rapporteren" },
+  { cat: "Voorzetsel", zin: "Aandacht besteden ___", woord: "aan", options: ["aan","voor","bij","op"], meaning: "Aandacht besteden aan iets = ergens tijd en zorg aan geven" },
+  { cat: "Voorzetsel", zin: "Evenwijdig lopen ___", woord: "aan/met", options: ["naast","aan/met","langs","bij"], meaning: "Evenwijdig lopen aan iets = naast iets lopen zonder te kruisen" },
+  { cat: "Voorzetsel", zin: "Verwijzen ___", woord: "naar", options: ["naar","aan","op","voor"], meaning: "Verwijzen naar iets = iets aanwijzen of doorsturen" },
+  { cat: "Voorzetsel", zin: "Gebaat zijn ___", woord: "bij", options: ["bij","door","met","van"], meaning: "Gebaat zijn bij iets = voordeel hebben van iets" },
+  { cat: "Voorzetsel", zin: "Diep ___ de buidel tasten", woord: "in", options: ["in","voor","aan","op"], meaning: "Diep in de buidel tasten = veel geld uitgeven" },
+  { cat: "Voorzetsel", zin: "Het gaat ons ___ de wind", woord: "voor", options: ["voor","met","in","naar"], meaning: "Het gaat ons voor de wind = het gaat ons goed/voorspoedig" },
+  { cat: "Voorzetsel", zin: "___ geen beding akkoord gaan", woord: "onder", options: ["onder","op","bij","in"], meaning: "Onder geen beding = absoluut niet, in geen geval" },
+  { cat: "Voorzetsel", zin: "___ de vingers zien", woord: "door", options: ["door","over","met","langs"], meaning: "Door de vingers zien = iets negeren/door de vingers kijken" },
+  { cat: "Voorzetsel", zin: "Iemand ___ een voetstuk plaatsen", woord: "op", options: ["op","aan","voor","bij"], meaning: "Iemand op een voetstuk plaatsen = iemand verheerlijken/idealiseren" },
+
+  // Uitdrukkingen
+  { cat: "Uitdrukking", zin: "Weten waar Abraham de mosterd haalt", woord: "er alles van weten (slim zijn)", options: ["ervaring hebben","er alles van weten (slim zijn)","goed zijn in iets","alles beter weten"], meaning: "Iemand die overal verstand van heeft" },
+  { cat: "Uitdrukking", zin: "Een appeltje voor de dorst", woord: "een bedrag/kapitaal voor de oude dag", options: ["iets lekkers bewaren","een bedrag/kapitaal voor de oude dag","een kleine verrassing","een veilige keuze"], meaning: "Iets bewaren voor later/moeilijke tijden" },
+  { cat: "Uitdrukking", zin: "Bakzeil halen", woord: "toegeven", options: ["toegeven","falen","mislukken","vertrekken"], meaning: "Je standpunt laten varen, je gewonnen geven" },
+  { cat: "Uitdrukking", zin: "Een balletje opgooien over iets", woord: "voorzichtig over iets beginnen", options: ["iets spelen","voorzichtig over iets beginnen","ergens mee experimenteren","iets opperen"], meaning: "Een onderwerp voorzichtig aankaarten" },
+  { cat: "Uitdrukking", zin: "Zijn poot stijf houden", woord: "niet toegeven", options: ["standhouden","niet toegeven","doorzetten","volhouden"], meaning: "Vasthouden aan je standpunt, niet zwichten" },
+  { cat: "Uitdrukking", zin: "Een ongelikte beer zijn", woord: "geen manieren hebben", options: ["ruw zijn","geen manieren hebben","sterk zijn","gevaarlijk zijn"], meaning: "Iemand die zich onbeschaafd gedraagt" },
+  { cat: "Uitdrukking", zin: "Een kat in de zak kopen", woord: "iets ongezien kopen", options: ["opgelicht worden","iets ongezien kopen","een verrassing krijgen","misleid worden"], meaning: "Iets kopen zonder te weten wat je krijgt" },
+  { cat: "Uitdrukking", zin: "Het hangt me de keel uit", woord: "ik ben er erg moe van", options: ["ik ben het zat","ik ben er erg moe van","het irriteert me","ik wil ermee stoppen"], meaning: "Je bent iets volledig zat/beu" },
+  { cat: "Uitdrukking", zin: "Het over een andere boeg gooien", woord: "over iets anders beginnen", options: ["anders aanpakken","over iets anders beginnen","van koers veranderen","iets anders proberen"], meaning: "Een andere aanpak of richting kiezen" },
+  { cat: "Uitdrukking", zin: "Als een bok op de haverkist zitten", woord: "klaar staan om een doel te bereiken", options: ["gretig wachten","klaar staan om een doel te bereiken","bewaken","klaarstaan"], meaning: "Gretig klaarstaan om ergens van te profiteren" },
+
+  // Werkwoorden 2
+  { cat: "Werkwoord", zin: "Zich uit de naad ___", woord: "werken", options: ["werken","spannen","strekken","zetten"], meaning: "Zich uit de naad werken = zich enorm inspannen" },
+  { cat: "Werkwoord", zin: "Op zijn neus ___", woord: "kijken", options: ["vallen","kijken","zitten","staan"], meaning: "Op zijn neus kijken = bedrogen uitkomen, teleurgesteld zijn" },
+  { cat: "Werkwoord", zin: "Twee linkerhanden ___", woord: "hebben", options: ["hebben","bezitten","zijn","kennen"], meaning: "Twee linkerhanden hebben = nergens handig in zijn" },
+  { cat: "Werkwoord", zin: "Het hoofd boven water ___", woord: "houden", options: ["houden","bewaren","brengen","steken"], meaning: "Het hoofd boven water houden = zich staande houden in moeilijke situaties" },
+  { cat: "Werkwoord", zin: "Over het hoofd ___", woord: "zien", options: ["zien","kijken","gaan","lopen"], meaning: "Over het hoofd zien = iets niet opmerken, iets missen" },
+  { cat: "Werkwoord", zin: "Aan de kaak ___", woord: "stellen", options: ["brengen","stellen","hangen","zetten"], meaning: "Aan de kaak stellen = iets openlijk bekritiseren/aanklagen" },
+  { cat: "Werkwoord", zin: "Alles op één kaart ___", woord: "zetten", options: ["gooien","zetten","leggen","spelen"], meaning: "Alles op één kaart zetten = alles op één mogelijkheid inzetten" },
+  { cat: "Werkwoord", zin: "Over één kam ___", woord: "scheren", options: ["meten","scheren","strijken","halen"], meaning: "Over één kam scheren = iedereen hetzelfde behandelen zonder onderscheid" },
+  { cat: "Werkwoord", zin: "Hutje bij mutje ___", woord: "leggen", options: ["tellen","leggen","voegen","optellen"], meaning: "Hutje bij mutje leggen = alles bij elkaar optellen/vergelijken" },
+  { cat: "Werkwoord", zin: "Zijn huid duur ___", woord: "verkopen", options: ["bewaken","verdedigen","verkopen","beschermen"], meaning: "Zijn huid duur verkopen = zich flink verweren voordat je het opgeeft" },
+
+  // Voorzetsels 4
+  { cat: "Voorzetsel", zin: "___ je verlies berusten", woord: "in", options: ["in","bij","over","met"], meaning: "In je verlies berusten = je neerleggen bij een verlies" },
+  { cat: "Voorzetsel", zin: "Dit is ___ alle grond ontbloot", woord: "van", options: ["van","voor","zonder","op"], meaning: "Van alle grond ontbloot = nergens op gebaseerd, ongegrond" },
+  { cat: "Voorzetsel", zin: "Behept zijn ___ nare trekjes", woord: "met", options: ["met","door","van","aan"], meaning: "Behept zijn met = last hebben van, gekenmerkt worden door" },
+  { cat: "Voorzetsel", zin: "___ iemand te rade gaan", woord: "bij", options: ["bij","naar","van","aan"], meaning: "Bij iemand te rade gaan = iemand om advies vragen" },
+  { cat: "Voorzetsel", zin: "Iemand iets ___ het hart binden", woord: "op", options: ["op","aan","in","bij"], meaning: "Iemand iets op het hart binden = iemand iets dringend aanraden" },
+  { cat: "Voorzetsel", zin: "Wij zullen dit toetsen ___ de feiten", woord: "aan", options: ["aan","op","met","bij"], meaning: "Toetsen aan de feiten = vergelijken met de werkelijkheid" },
+  { cat: "Voorzetsel", zin: "Kun je dat ___ bewijzen staven?", woord: "met", options: ["met","door","op","aan"], meaning: "Met bewijzen staven = iets onderbouwen met bewijs" },
+  { cat: "Voorzetsel", zin: "De akte ___ de notaris verlijden", woord: "bij", options: ["bij","voor","aan","door"], meaning: "Bij de notaris verlijden = een akte officieel opmaken" },
+  { cat: "Voorzetsel", zin: "Iets ___ hogerhand beslissen", woord: "van", options: ["van","door","bij","op"], meaning: "Van hogerhand = door een hogere autoriteit/instantie" },
+  { cat: "Voorzetsel", zin: "Wij verwijzen ___ uw brief", woord: "naar", options: ["naar","aan","op","bij"], meaning: "Verwijzen naar = refereren aan iets eerder gezegd/geschreven" },
+];
+
+let questions = [];
+let current = 0;
+let score = 0;
+let answered = false;
+
+function shuffle(arr) {
+  const a = [...arr];
+  for (let i = a.length - 1; i > 0; i--) {
+    const j = Math.floor(Math.random() * (i + 1));
+    [a[i], a[j]] = [a[j], a[i]];
+  }
+  return a;
+}
+
+function startQuiz() {
+  questions = shuffle(allQuestions);
+  current = 0;
+  score = 0;
+  answered = false;
+  render();
+}
+
+function render() {
+  const app = document.getElementById('app');
+  if (current >= questions.length) {
+    showResults(app);
+    return;
+  }
+  const q = questions[current];
+  const letters = ['A', 'B', 'C', 'D'];
+  const shuffledOptions = shuffle(q.options);
+  const pct = Math.round((current / questions.length) * 100);
+
+  app.innerHTML = `
+    <div class="progress-bar">
+      <div class="progress-info">
+        <span>Vraag ${current + 1} van ${questions.length}</span>
+        <span>${pct}% klaar</span>
+      </div>
+      <div class="progress-track"><div class="progress-fill" style="width:${pct}%"></div></div>
+    </div>
+    <div class="card">
+      <span class="category-badge">${q.cat}</span>
+      <p class="question">${q.zin.replace('___', '<span class="blank">___</span>')}</p>
+      <p class="hint">Kies het juiste antwoord</p>
+      <div class="options" id="options">
+        ${shuffledOptions.map((opt, i) => `
+          <button class="option-btn" onclick="selectAnswer('${opt.replace(/'/g,"\\'")}', this, '${q.woord.replace(/'/g,"\\'")}', '${q.meaning.replace(/'/g,"\\'")}')">
+            <span class="opt-letter">${letters[i]}</span>
+            <span>${opt}</span>
+          </button>
+        `).join('')}
+      </div>
+      <div class="feedback" id="feedback"></div>
+      <div class="nav-row">
+        <span class="score-display">Score: <span class="score-num">${score}</span> / ${current}</span>
+        <button class="btn-next" id="nextBtn" onclick="nextQuestion()">
+          ${current + 1 === questions.length ? 'Resultaten bekijken →' : 'Volgende vraag →'}
+        </button>
+      </div>
+    </div>
+  `;
+}
+
+function selectAnswer(chosen, btn, correct, meaning) {
+  if (answered) return;
+  answered = true;
+  const btns = document.querySelectorAll('.option-btn');
+  const feedback = document.getElementById('feedback');
+  const isCorrect = chosen === correct;
+  if (isCorrect) score++;
+
+  btns.forEach(b => {
+    b.disabled = true;
+    const label = b.querySelector('span:last-child').textContent;
+    if (label === correct) b.classList.add('correct');
+    else if (b === btn && !isCorrect) b.classList.add('wrong');
+  });
+
+  feedback.style.display = 'block';
+  if (isCorrect) {
+    feedback.className = 'feedback correct-fb';
+    feedback.innerHTML = `<p class="fb-title">✓ Correct!</p><p class="fb-meaning">${meaning}</p>`;
+  } else {
+    feedback.className = 'feedback wrong-fb';
+    feedback.innerHTML = `<p class="fb-title">✗ Helaas — het goede antwoord is: <strong>${correct}</strong></p><p class="fb-meaning">${meaning}</p>`;
+  }
+
+  document.getElementById('nextBtn').style.display = 'block';
+}
+
+function nextQuestion() {
+  current++;
+  answered = false;
+  render();
+}
+
+function showResults(app) {
+  const pct = Math.round((score / questions.length) * 100);
+  let msg, emoji;
+  if (pct >= 90) { msg = "Uitstekend! Je woordenschat is indrukwekkend."; emoji = "🏆"; }
+  else if (pct >= 70) { msg = "Goed gedaan! Je kent de meeste woorden."; emoji = "👍"; }
+  else if (pct >= 50) { msg = "Aardig! Nog wat oefening en je haalt het zeker."; emoji = "💪"; }
+  else { msg = "Blijf oefenen — het komt goed!"; emoji = "📚"; }
+
+  app.innerHTML = `
+    <div class="results">
+      <div class="results-card">
+        <div style="font-size:3rem;margin-bottom:0.5rem;">${emoji}</div>
+        <div class="big-score">${pct}%</div>
+        <h2>${score} van de ${questions.length} goed</h2>
+        <p>${msg}</p>
+        <button class="restart-btn" onclick="startQuiz()">Opnieuw spelen</button>
+      </div>
+    </div>
+  `;
+}
+
+startQuiz();
+</script>
+</body>
+</html>
